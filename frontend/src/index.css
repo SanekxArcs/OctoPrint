@@ -1,0 +1,171 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Colour is reserved for what the machine is doing: orange is the nozzle,
+ * blue is the bed, green is "go". Everything else stays neutral.
+ */
+:root {
+  color-scheme: light;
+  --radius: 0.5rem;
+  --background: #eef0f2;
+  --foreground: #15181c;
+  --card: #ffffff;
+  --card-foreground: #15181c;
+  --popover: #ffffff;
+  --popover-foreground: #15181c;
+  --primary: #22272e;
+  --primary-foreground: #ffffff;
+  --secondary: #e9ecef;
+  --secondary-foreground: #22272e;
+  --muted: #e9ecef;
+  --muted-foreground: #59626d;
+  --accent: #e4e8ec;
+  --accent-foreground: #15181c;
+  --destructive: #c62828;
+  --border: #d8dde2;
+  --input: #c6cdd4;
+  --ring: #6b7785;
+  --go: #15803d;
+  --go-foreground: #ffffff;
+  --warn: #9a5b00;
+  --nozzle: #d9540b;
+  --bed: #2563eb;
+  --chamber: #0d8a80;
+  --viewer: #dfe3e7;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #14171a;
+  --foreground: #e8ebee;
+  --card: #1c1f23;
+  --card-foreground: #e8ebee;
+  --popover: #24282d;
+  --popover-foreground: #e8ebee;
+  --primary: #e8ebee;
+  --primary-foreground: #1c1f23;
+  --secondary: #2b3036;
+  --secondary-foreground: #e8ebee;
+  --muted: #2b3036;
+  --muted-foreground: #9ba5b0;
+  --accent: #30363d;
+  --accent-foreground: #ffffff;
+  --destructive: #f0635c;
+  --border: #30353b;
+  --input: #444c55;
+  --ring: #8995a2;
+  --go: #2f9e5b;
+  --go-foreground: #ffffff;
+  --warn: #e5a93d;
+  --nozzle: #ec6a2c;
+  --bed: #4a8df0;
+  --chamber: #2aa79b;
+  --viewer: #181b1f;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 3px);
+  --radius-md: calc(var(--radius) - 1px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-go: var(--go);
+  --color-go-foreground: var(--go-foreground);
+  --color-warn: var(--warn);
+  --color-nozzle: var(--nozzle);
+  --color-bed: var(--bed);
+  --color-chamber: var(--chamber);
+  --color-viewer: var(--viewer);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* uPlot */
+.uplot,
+.uplot * {
+  box-sizing: border-box;
+}
+.uplot {
+  position: relative;
+}
+.u-wrap {
+  position: relative;
+}
+.u-over,
+.u-under {
+  position: absolute;
+}
+.u-under {
+  overflow: hidden;
+}
+.uplot canvas {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.u-axis {
+  position: absolute;
+}
+.u-cursor-x {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-right: 1px solid var(--muted-foreground);
+  pointer-events: none;
+}
+.u-cursor-pt {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  border: 0 solid;
+  pointer-events: none;
+}
+.u-off,
+.u-select {
+  display: none;
+}
