@@ -1,4 +1,4 @@
-import type { Job, PrinterState, Progress, TempSample } from "./types"
+import type { Job, PowerState, PrinterState, Progress, TempSample } from "./types"
 
 export type Phase =
   | "offline"
@@ -18,6 +18,13 @@ export interface Status {
   /** One sentence of extra context, when there is something worth saying. */
   detail: string | null
 }
+
+/**
+ * An emergency stop halts the firmware until the board restarts. A board that is also
+ * powered over USB keeps running (and stays halted) when only the mains is switched off.
+ */
+export const RESET_HINT =
+  "After an emergency stop the printer has to be reset. Press its Reset button, or switch it off and unplug its USB cable for 10 seconds. Then connect again."
 
 /** Below this temperature most firmwares refuse to extrude. */
 export const MIN_EXTRUDE_TEMP = 170
@@ -92,8 +99,23 @@ export function getStatus(
 export const isJobActive = (phase: Phase) =>
   ["heating", "printing", "pausing", "paused", "cancelling", "finishing"].includes(phase)
 
+/** The socket is off, so starting a print switches the printer on and connects it first. */
+export const startsWithPowerOn = (status: Status, power: PowerState | null) =>
+  power?.on === false && !power.starting && !isJobActive(status.phase)
+
+export const canPrint = (status: Status, power: PowerState | null) =>
+  !power?.starting && (status.phase === "ready" || startsWithPowerOn(status, power))
+
 /** Why printing can't start right now, or null when it can. */
-export function printBlocker(status: Status, job: Job | null): string | null {
+export function printBlocker(
+  status: Status,
+  job: Job | null,
+  power: PowerState | null = null,
+): string | null {
+  if (power?.starting) return "Switching the printer on. The print starts by itself."
+  if (startsWithPowerOn(status, power)) {
+    return job?.file.path ? null : "The printer is off. Print a file and it switches on by itself."
+  }
   switch (status.phase) {
     case "offline":
     case "error":

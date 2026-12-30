@@ -1,7 +1,8 @@
 import { toast } from "sonner"
 import { api, ApiError, BASE } from "./api"
-import { MAX_LOG_LINES, TEMP_HISTORY_S, toLogLines, useStore } from "./store"
-import type { Job, PrinterState, Progress, Reading, TempSample } from "./types"
+import { RESET_HINT } from "./status"
+import { MAX_LOG_LINES, setNeedsReset, TEMP_HISTORY_S, toLogLines, useStore } from "./store"
+import type { Job, PowerState, PrinterState, Progress, Reading, TempSample } from "./types"
 
 type RawSample = { time: number } & Record<string, Reading | number>
 
@@ -17,6 +18,7 @@ interface Message {
   current?: StatePayload
   history?: StatePayload
   event?: { type: string; payload: Record<string, unknown> | null }
+  plugin?: { plugin: string; data: unknown }
   reauthRequired?: { reason: string }
 }
 
@@ -60,7 +62,9 @@ function scheduleFiles() {
   filesTimer = setTimeout(loadFiles, 250)
 }
 
-function applyState(p: StatePayload, replace: boolean) {
+export function applyState(p: StatePayload, replace: boolean) {
+  // Only the full state sent on (re)connect: a live update can still be older than the stop.
+  if (replace && p.state?.flags.operational) setNeedsReset(false)
   useStore.setState((s) => {
     const next: Partial<typeof s> = {}
     if (p.state) next.printer = p.state
@@ -78,7 +82,7 @@ function applyState(p: StatePayload, replace: boolean) {
   })
 }
 
-function onEvent(type: string, payload: Record<string, unknown>) {
+export function onEvent(type: string, payload: Record<string, unknown>) {
   const name = String(payload.name ?? "")
   switch (type) {
     case "UpdatedFiles":
@@ -100,7 +104,13 @@ function onEvent(type: string, payload: Record<string, unknown>) {
     case "Error":
       toast.error("Printer error", { description: String(payload.error ?? ""), duration: Infinity })
       break
+    case "EStop":
+      setNeedsReset(true)
+      break
     case "Connected":
+      setNeedsReset(false)
+      loadConfig().catch(() => {})
+      break
     case "SettingsUpdated":
     case "PrinterProfileModified":
       loadConfig().catch(() => {})
@@ -156,13 +166,29 @@ export function startSocket(): () => void {
         else toast.error("Couldn't load printer settings", { description: e.message })
       })
       loadFiles()
+      // Fails when the plugin isn't installed; the button then stays hidden.
+      api.powerState().then(
+        (power) => useStore.setState({ power }),
+        () => useStore.setState({ power: null }),
+      )
     }
     socket.onmessage = (ev) => {
       const msg = JSON.parse(ev.data as string) as Message
       if (msg.history) applyState(msg.history, true)
       else if (msg.current) applyState(msg.current, false)
       else if (msg.event) onEvent(msg.event.type, msg.event.payload ?? {})
-      else if (msg.reauthRequired) location.reload()
+      else if (msg.plugin?.plugin === "powersocket") {
+        const power = msg.plugin.data as PowerState
+        if (power.startError && useStore.getState().power?.starting) {
+          toast.error("Couldn't start the print", {
+            description: useStore.getState().needsReset
+              ? `${power.startError} ${RESET_HINT}`
+              : power.startError,
+            duration: Infinity,
+          })
+        }
+        useStore.setState({ power })
+      } else if (msg.reauthRequired) location.reload()
     }
     socket.onclose = () => {
       if (ws === socket) reconnect()

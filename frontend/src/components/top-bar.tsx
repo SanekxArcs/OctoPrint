@@ -12,9 +12,11 @@ import {
 import { confirm } from "@/components/ask"
 import { ConnectionMenu } from "@/components/connection-menu"
 import { Hint } from "@/components/hint"
+import { PowerButton } from "@/components/power-button"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -35,6 +37,7 @@ export function TopBar() {
   const operational = useStore((s) => s.printer?.flags.operational ?? false)
   const dark = useIsDark()
   const theme = useTheme()
+  const power = useStore((s) => s.power)
 
   const stop = async () => {
     const ok = await confirm({
@@ -63,6 +66,7 @@ export function TopBar() {
       </div>
 
       <div className="ml-auto flex items-center gap-1">
+        <PowerButton />
         <Button
           variant="outline"
           size="sm"
@@ -103,6 +107,19 @@ export function TopBar() {
               </DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
             <DropdownMenuSeparator />
+            {power?.configured && (
+              <>
+                <DropdownMenuCheckboxItem
+                  checked={power.autoOff}
+                  onCheckedChange={(enabled) =>
+                    run("Couldn't change the setting", () => api.power("auto_off", { enabled }))
+                  }
+                >
+                  Switch off after a print
+                </DropdownMenuCheckboxItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem asChild>
               <a href={`${BASE}/?ui=classic`}>
                 <ExternalLink />

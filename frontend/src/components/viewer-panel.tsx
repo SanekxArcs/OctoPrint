@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Toggle } from "@/components/ui/toggle"
 import { formatDuration } from "@/lib/format"
 import { loadFile, printFile } from "@/lib/print"
-import { isJobActive } from "@/lib/status"
+import { canPrint, isJobActive } from "@/lib/status"
 import { findFile, useStore } from "@/lib/store"
 import { useIsDark } from "@/lib/theme"
 import { useStatus } from "@/lib/use-status"
@@ -24,6 +24,7 @@ export function ViewerPanel() {
   const filepos = useStore((s) => s.progress?.filepos ?? null)
   const profile = useStore((s) => s.profile)
   const status = useStatus()
+  const printable = useStore((s) => canPrint(status, s.power))
   const dark = useIsDark()
 
   const jobPath = job?.origin === "local" ? job.path : null
@@ -95,16 +96,18 @@ export function ViewerPanel() {
                 <Undo2 aria-hidden /> {active ? "Back to print" : "Back to loaded file"}
               </Button>
             )}
-            {status.phase === "ready" && entry && (
+            {printable && entry && (
               <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="bg-card dark:bg-card"
-                  onClick={() => loadFile(entry)}
-                >
-                  Load
-                </Button>
+                {status.phase === "ready" && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-card dark:bg-card"
+                    onClick={() => loadFile(entry)}
+                  >
+                    Load
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   className="bg-go text-go-foreground hover:bg-go/90"

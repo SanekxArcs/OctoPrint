@@ -1,4 +1,4 @@
-import type { ConnectionInfo, FileEntry, PrinterProfile, TempPreset } from "./types"
+import type { ConnectionInfo, FileEntry, PowerState, PrinterProfile, TempPreset } from "./types"
 
 declare global {
   interface Window {
@@ -112,6 +112,10 @@ export const api = {
   feedrate: (factor: number) => post("/printer/printhead", { command: "feedrate", factor }),
   flowrate: (factor: number) => post("/printer/tool", { command: "flowrate", factor }),
   gcode: (...commands: string[]) => post("/printer/command", { commands }),
+
+  powerState: () => get<PowerState>("/plugin/powersocket"),
+  power: (command: "on" | "off" | "print" | "keep_on" | "auto_off", args: Record<string, unknown> = {}) =>
+    post<PowerState>("/plugin/powersocket", { command, ...args }),
 
   files: () =>
     get<{ files: FileEntry[]; usage?: { free: number; total: number } | null }>(

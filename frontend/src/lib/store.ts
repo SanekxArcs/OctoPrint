@@ -2,6 +2,7 @@ import { create } from "zustand"
 import type {
   FileEntry,
   Job,
+  PowerState,
   PrinterProfile,
   PrinterState,
   Progress,
@@ -34,8 +35,33 @@ interface Store {
   usage: { free: number; total: number } | null
   presets: TempPreset[]
   profile: PrinterProfile | null
+  /** null when the Power Socket plugin is not installed. */
+  power: PowerState | null
+  /** An emergency stop halted the firmware and the printer has not connected since. */
+  needsReset: boolean
   /** File opened in the 3D view without loading it for printing. null = show the loaded file. */
   preview: string | null
+}
+
+const NEEDS_RESET_KEY = "dashboard.needsReset"
+
+function loadNeedsReset() {
+  try {
+    return localStorage.getItem(NEEDS_RESET_KEY) != null
+  } catch {
+    return false // no storage: the hint just doesn't survive a reload
+  }
+}
+
+export function setNeedsReset(needsReset: boolean) {
+  if (useStore.getState().needsReset === needsReset) return
+  useStore.setState({ needsReset })
+  try {
+    if (needsReset) localStorage.setItem(NEEDS_RESET_KEY, "1")
+    else localStorage.removeItem(NEEDS_RESET_KEY)
+  } catch {
+    // see loadNeedsReset
+  }
 }
 
 export const useStore = create<Store>(() => ({
@@ -51,6 +77,8 @@ export const useStore = create<Store>(() => ({
   usage: null,
   presets: [],
   profile: null,
+  power: null,
+  needsReset: loadNeedsReset(),
   preview: null,
 }))
 

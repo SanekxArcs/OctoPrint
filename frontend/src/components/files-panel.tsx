@@ -39,6 +39,7 @@ import { allFolders, listFiles, parentPath, type SortKey } from "@/lib/files"
 import { formatBytes, formatDate, formatDuration } from "@/lib/format"
 import { loadFile, printFile } from "@/lib/print"
 import { loadFiles } from "@/lib/socket"
+import { canPrint } from "@/lib/status"
 import { useStore } from "@/lib/store"
 import type { FileEntry } from "@/lib/types"
 import { useStatus } from "@/lib/use-status"
@@ -276,7 +277,9 @@ function FileRow({
   isShown: boolean
   showFolder: boolean
 }) {
-  const ready = useStatus().phase === "ready"
+  const status = useStatus()
+  const ready = status.phase === "ready"
+  const printable = useStore((s) => canPrint(status, s.power))
   const last = file.prints?.last
   const time = file.gcodeAnalysis?.estimatedPrintTime
   const facts = [
@@ -325,7 +328,7 @@ function FileRow({
           size="icon-xs"
           className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:hidden pointer-coarse:opacity-100"
           aria-label={`Print ${file.display}`}
-          disabled={!ready}
+          disabled={!printable}
           onClick={() => printFile(file)}
         >
           <Play />
@@ -338,7 +341,7 @@ function FileRow({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem disabled={!ready} onSelect={() => printFile(file)}>
+          <DropdownMenuItem disabled={!printable} onSelect={() => printFile(file)}>
             <Play /> Print
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!ready || isLoaded} onSelect={() => loadFile(file)}>

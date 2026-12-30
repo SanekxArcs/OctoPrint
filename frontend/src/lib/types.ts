@@ -95,6 +95,21 @@ export interface PrinterProfile {
   }
 }
 
+/** State of the Power Socket plugin. */
+export interface PowerState {
+  configured: boolean
+  /** null while the socket can't be reached. */
+  on: boolean | null
+  error: string | null
+  autoOff: boolean
+  /** A print finished and the socket switches off once the nozzle has cooled. */
+  armed: boolean
+  coolTemp: number
+  /** The printer is being switched on for a print. */
+  starting: boolean
+  startError: string | null
+}
+
 export interface ConnectionInfo {
   current: {
     state: string

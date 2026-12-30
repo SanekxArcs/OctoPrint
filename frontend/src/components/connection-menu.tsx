@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/select"
 import { run } from "@/lib/action"
 import { api } from "@/lib/api"
-import { isJobActive, type Phase } from "@/lib/status"
+import { isJobActive, RESET_HINT, type Phase } from "@/lib/status"
+import { useStore } from "@/lib/store"
 import type { ConnectionInfo } from "@/lib/types"
 import { useStatus } from "@/lib/use-status"
 import { cn } from "@/lib/utils"
@@ -37,6 +38,7 @@ const dot: Partial<Record<Phase, string>> = {
 
 export function ConnectionMenu() {
   const status = useStatus()
+  const needsReset = useStore((s) => s.needsReset)
   const [open, setOpen] = useState(false)
   const connected = status.phase !== "offline" && status.phase !== "error"
 
@@ -73,6 +75,9 @@ export function ConnectionMenu() {
           <PopoverTitle>{connected ? "Printer connected" : "Connect the printer"}</PopoverTitle>
           {status.phase === "error" && status.detail && (
             <PopoverDescription className="break-words">{status.detail}</PopoverDescription>
+          )}
+          {!connected && needsReset && (
+            <PopoverDescription className="text-warn">{RESET_HINT}</PopoverDescription>
           )}
         </PopoverHeader>
         {connected ? (

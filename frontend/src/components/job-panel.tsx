@@ -6,7 +6,8 @@ import { Progress } from "@/components/ui/progress"
 import { run } from "@/lib/action"
 import { api } from "@/lib/api"
 import { formatDuration, formatFinish } from "@/lib/format"
-import { isJobActive, printBlocker } from "@/lib/status"
+import { startPrint } from "@/lib/print"
+import { isJobActive, printBlocker, RESET_HINT } from "@/lib/status"
 import { useStore } from "@/lib/store"
 import { useStatus } from "@/lib/use-status"
 
@@ -15,7 +16,9 @@ export function JobPanel() {
   const job = useStore((s) => s.job)
   const progress = useStore((s) => s.progress)
   const active = isJobActive(status.phase)
-  const blocker = printBlocker(status, job)
+  const power = useStore((s) => s.power)
+  const needsReset = useStore((s) => s.needsReset)
+  const blocker = printBlocker(status, job, power)
   const name = job?.file.display ?? job?.file.name
   const percent = progress?.completion ?? 0
   const left = progress?.printTimeLeft
@@ -81,12 +84,22 @@ export function JobPanel() {
         </p>
       )}
 
+      {needsReset && (
+        <p role="alert" className="mt-2 text-sm text-warn">
+          {RESET_HINT}
+        </p>
+      )}
+
       <div className="mt-3 flex gap-2">
         {!active && (
           <Button
             className="flex-1 bg-go text-go-foreground hover:bg-go/90"
             disabled={blocker != null}
-            onClick={() => run("Couldn't start the print", () => api.job("start"))}
+            onClick={() =>
+              run("Couldn't start the print", () =>
+                startPrint(job?.file.path ?? "", () => api.job("start")),
+              )
+            }
           >
             <Play aria-hidden /> Print
           </Button>

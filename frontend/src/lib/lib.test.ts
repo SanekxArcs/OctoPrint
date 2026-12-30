@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { listFiles } from "./files"
 import { formatBytes, formatDuration } from "./format"
-import { getStatus, printBlocker } from "./status"
+import { canPrint, getStatus, printBlocker } from "./status"
+import { applyState, onEvent } from "./socket"
+import { useStore } from "./store"
 import { isNoise } from "./terminal"
-import type { FileEntry, Job, PrinterFlags, PrinterState, TempSample } from "./types"
+import type { FileEntry, Job, PowerState, PrinterFlags, PrinterState, TempSample } from "./types"
+
+// api.ts reads window when it loads, and these tests run in plain Node.
+vi.hoisted(() => vi.stubGlobal("window", globalThis))
 
 const printer = (flags: Partial<PrinterFlags>, text = ""): PrinterState => ({
   text,
@@ -27,6 +32,25 @@ const sample = (actual: number, target: number): TempSample => ({
 })
 const job = (path: string | null) => ({ file: { path } }) as Job
 
+describe("reset hint after an emergency stop", () => {
+  const needsReset = () => useStore.getState().needsReset
+  const online = { state: printer({ ready: true }) }
+  it("stays until the printer connects again", () => {
+    expect(needsReset()).toBe(false)
+    onEvent("EStop", {})
+    applyState(online, false) // a late update from before the stop
+    applyState({ state: printer({ operational: false, closedOrError: true }) }, true)
+    expect(needsReset()).toBe(true)
+    onEvent("Connected", {})
+    expect(needsReset()).toBe(false)
+  })
+  it("goes away when the page opens with the printer connected", () => {
+    onEvent("EStop", {})
+    applyState(online, true)
+    expect(needsReset()).toBe(false)
+  })
+})
+
 describe("status", () => {
   it("explains a cancel that waits for the bed to heat", () => {
     const s = getStatus(printer({ cancelling: true, printing: true }), null, sample(62, 75))
@@ -46,6 +70,17 @@ describe("status", () => {
     expect(printBlocker(ready, job(null))).toMatch(/load/)
     const off = getStatus(printer({ operational: false, closedOrError: true }), null, undefined)
     expect(printBlocker(off, job("a.gcode"))).toMatch(/Connect/)
+  })
+  it("allows printing with the socket off, because that switches the printer on", () => {
+    const off = getStatus(printer({ operational: false, closedOrError: true }), null, undefined)
+    const power = { configured: true, on: false, starting: false } as PowerState
+    expect(canPrint(off, power)).toBe(true)
+    expect(printBlocker(off, job("a.gcode"), power)).toBeNull()
+    expect(canPrint(off, { ...power, starting: true })).toBe(false)
+    expect(canPrint(off, { ...power, on: true })).toBe(false)
+    expect(canPrint(off, { ...power, on: null })).toBe(false)
+    const printing = getStatus(printer({ printing: true }), null, undefined)
+    expect(canPrint(printing, power)).toBe(false)
   })
 })
 
